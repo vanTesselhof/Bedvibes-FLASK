@@ -1,0 +1,2 @@
+I gave you something new in /home/jakob/Code/Code/bedvibes/flask_setup/input.txt:
+can you implement this in a new tab calles 'equalizer'?

@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- Required meta tags -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <script src="https://unpkg.com/wavesurfer.js@7/dist/wavesurfer.min.js"></script>
+
+    <title>Bedvibes</title>
+    <style>
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        overflow: hidden;
+      }
+      #background-video {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        min-width: 100%;
+        min-height: 100%;
+        width: auto;
+        height: auto;
+        z-index: -100;
+        transform: translateX(-50%) translateY(-50%);
+        background-size: cover;
+        transition: 1s opacity;
+      }
+
+      .main-container {
+        background-color: rgba(255, 255, 255, 0.9);
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+        width: 80%;
+        max-width: 900px;
+      }
+
+      .album-cover {
+        width: 100%;
+        max-width: 300px;
+        height: auto;
+        background-color: #eee;
+        border: 1px solid #ddd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+        border-radius: 8px;
+      }
+      .album-cover span {
+        color: #999;
+        font-size: 1.2rem;
+      }
+      .tab-content {
+        background-color: rgba(255, 255, 255, 0.8);
+        padding: 20px;
+        border-radius: 10px;
+      }
+      #visualizer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 100px;
+      }
+      #app {
+        font-family: monospace;
+        white-space: pre;
+        color: white;
+      }
+
+      .sound-tab-content {
+        text-align: center;
+      }
+
+      .eq {
+        margin: 32px auto;
+        display: inline-block;
+      }
+
+      #player {
+        display: inline-block;
+      }
+
+      div.controls label {
+        display: inline-block;
+        text-align: right;
+        width: 80px;
+      }
+
+      div.controls label, div.controls input {
+          vertical-align: middle;
+          padding: 0;
+          margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <video autoplay muted loop id="background-video">
+      <source src="{{ url_for('static', filename='smooth_drain_1080_bw.mp4') }}" type="video/mp4">
+    </video>
+    <div class="main-container">
+      <ul class="nav nav-tabs" id="myTab" role="tablist">
+        <li class="nav-item" role="presentation">
+          <a class="nav-link active" id="bedvibes-tab" data-toggle="tab" href="#bedvibes" role="tab" aria-controls="bedvibes" aria-selected="true">bedvibes</a>
+        </li>
+        <li class="nav-item" role="presentation">
+          <a class="nav-link" id="sound-tab" data-toggle="tab" href="#sound" role="tab" aria-controls="sound" aria-selected="false">sound</a>
+        </li>
+        <li class="nav-item" role="presentation">
+          <a class="nav-link" id="settings-tab" data-toggle="tab" href="#settings" role="tab" aria-controls="settings" aria-selected="false">settings</a>
+        </li>
+        <li class="nav-item" role="presentation">
+          <a class="nav-link" id="equalizer-tab" data-toggle="tab" href="#equalizer" role="tab" aria-controls="equalizer" aria-selected="false">equalizer</a>
+        </li>
+      </ul>
+      <div class="tab-content" id="myTabContent">
+        <div class="tab-pane fade show active" id="bedvibes" role="tabpanel" aria-labelledby="bedvibes-tab">
+          <div class="row mt-4">
+            <div class="col-md-6 offset-md-3 text-center">
+              <img id="album-art-img" class="album-cover" src="{{ url_for('static', filename='IMG_6135.png') }}" alt="Album Art">
+              <div id="app"></div>
+              <div class="btn-group" role="group" aria-label="Playback controls">
+                <button type="button" class="btn btn-primary" onclick="playSound()">Play</button>
+                <button type="button" class="btn btn-secondary" onclick="pauseSound()">Pause</button>
+                <button type="button" class="btn btn-danger" onclick="stopSound()">Stop</button>
+              </div>
+              <div class="mt-4">
+                <label for="volume-slider" class="form-label">Volume</label>
+                <input type="range" class="form-range" min="0" max="100" id="volume-slider" oninput="setVolume(this.value)">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="tab-pane fade sound-tab-content" id="sound" role="tabpanel" aria-labelledby="sound-tab">
+          <h2>Web Audio Api Equalizer</h2>
+          <div class="eq">
+            <div class="controls">
+              <label>Low Gain</label>
+              <input type="range" value="100" step="1" min="0" max="100" oninput="changeGain(this.value, 'lowGain');"></input>
+            </div>
+            <div class="controls">
+              <label>Mid Gain</label>
+              <input type="range" value="100" step="1" min="0" max="100" oninput="changeGain(this.value, 'midGain');"></input>
+            </div>
+            <div class="controls">
+              <label>High Gain</label>
+              <input type="range" value="100" step="1" min="0" max="100" oninput="changeGain(this.value, 'highGain');"></input>
+            </div>
+          </div>
+          <h3>André Michelle <a href="www.audiotool.com/track/volution/">Volution</a></h3>
+          <audio id="player" controls crossorigin>
+            <source src="{{ url_for('static', filename='drum-bass-drums-loop-drum-funk.wav') }}" type="audio/wav">
+            Your browser does not support the audio tag.
+          </audio>
+        </div>
+        <div class="tab-pane fade" id="settings" role="tabpanel" aria-labelledby="settings-tab">
+          <div class="mt-4">
+            <h5>Network Settings</h5>
+            <p>Hostname: raspberrypi</p>
+            <p>IP Address: 192.168.1.100</p>
+            <p>MAC Address: b8:27:eb:12:34:56</p>
+          </div>
+        </div>
+        <div class="tab-pane fade" id="equalizer" role="tabpanel" aria-labelledby="equalizer-tab">
+          <div id="equalizer-container"></div>
+          <div id="sliders-container"></div>
+        </div>
+      </div>
+    </div>
+    <canvas id="visualizer"></canvas>
+
+    <!-- Optional JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <script>
+
+      const player = new Tone.Player("{{ url_for('static', filename='drum-bass-drums-loop-drum-funk.wav') }}").toDestination();
+
+      function playSound() {
+        player.start();
+      }
+
+      function pauseSound() {
+        player.pause();
+      }
+
+      function stopSound() {
+        player.stop();
+      }
+
+      function setVolume(value) {
+        player.volume.value = Tone.gainToDb(value / 100);
+      }
+
+      const analyser = new Tone.Analyser('fft', 512);
+      Tone.getDestination().connect(analyser);
+
+      const asciiVisualizer = () => {
+        const l = [" ", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
+        const d = new Uint8Array(16);
+        const asciiAnalyser = new Tone.Analyser('fft', 32);
+        Tone.getDestination().connect(asciiAnalyser);
+
+        function z() {
+            setTimeout(z, 40);
+            asciiAnalyser.getByteFrequencyData(d);
+            const data = Array.from(d);
+            const s = data.map(v => l[Math.floor((v / 255) * 8)]);
+            document.title = s.join("");
+            document.getElementById("app").innerHTML = s.join("");
+        }
+        z();
+      }
+      asciiVisualizer();
+
+      function playNote() {
+        Tone.start()
+        synth.triggerAttackRelease("C4", "8n");
+      }
+
+      window.addEventListener('load', function() {
+        fetch('/album_art')
+          .then(response => response.json())
+          .then(data => {
+            document.getElementById('album-art-img').src = data.album_art_url;
+          });
+      });
+
+      const canvas = document.getElementById('visualizer');
+      const canvasCtx = canvas.getContext('2d');
+      const bufferLength = analyser.size;
+      const dataArray = new Uint8Array(bufferLength);
+
+
+      function draw() {
+        requestAnimationFrame(draw);
+
+        analyser.getByteFrequencyData(dataArray);
+
+        canvasCtx.fillStyle = 'rgba(0, 0, 0, 0)';
+        canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const barWidth = (canvas.width / bufferLength) * 2.5;
+        let barHeight;
+        let x = 0;
+
+        for(let i = 0; i < bufferLength; i++) {
+          barHeight = dataArray[i];
+
+          canvasCtx.fillStyle = 'rgb(255, 255, 255)';
+          canvasCtx.fillRect(x,canvas.height-barHeight/2,barWidth,barHeight/2);
+
+          x += barWidth + 1;
+        }
+      };
+
+      draw();
+
+      var context = new AudioContext();
+      var mediaElement = document.getElementById('player');
+      mediaElement.onplay = () => {
+        if (context.state === 'suspended') {
+          context.resume();
+        }
+      }
+      var sourceNode = context.createMediaElementSource(mediaElement);
+
+      // EQ Properties
+      //
+      var gainDb = -40.0;
+      var bandSplit = [360,3600];
+
+      var hBand = context.createBiquadFilter();
+      hBand.type = "lowshelf";
+      hBand.frequency.value = bandSplit[0];
+      hBand.gain.value = gainDb;
+
+      var hInvert = context.createGain();
+      hInvert.gain.value = -1.0;
+
+      var mBand = context.createGain();
+
+      var lBand = context.createBiquadFilter();
+      lBand.type = "highshelf";
+      lBand.frequency.value = bandSplit[1];
+      lBand.gain.value = gainDb;
+
+      var lInvert = context.createGain();
+      lInvert.gain.value = -1.0;
+
+      sourceNode.connect(lBand);
+      sourceNode.connect(mBand);
+      sourceNode.connect(hBand);
+
+      hBand.connect(hInvert);
+      lBand.connect(lInvert);
+
+      hInvert.connect(mBand);
+      lInvert.connect(mBand);
+
+      var lGain = context.createGain();
+      var mGain = context.createGain();
+      var hGain = context.createGain();
+
+      lBand.connect(lGain);
+      mBand.connect(mGain);
+      hBand.connect(hGain);
+
+      var sum = context.createGain();
+      lGain.connect(sum);
+      mGain.connect(sum);
+      hGain.connect(sum);
+      sum.connect(context.destination);
+
+      // Input
+      //
+      function changeGain(string,type)
+      {
+        var value = parseFloat(string) / 100.0;
+        
+        switch(type)
+        {
+          case 'lowGain': hGain.gain.value = value; break;
+          case 'midGain': mGain.gain.value = value; break;
+          case 'highGain': lGain.gain.value = value; break;
+        }
+      }
+
+      var equalizerTabInitialized = false;
+      $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+        var target = $(e.target).attr("href");
+        if (target == '#equalizer' && !equalizerTabInitialized) {
+          const eqBands = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+
+          const wavesurfer = WaveSurfer.create({
+            container: '#equalizer-container',
+            waveColor: 'rgb(200, 0, 200)',
+            progressColor: 'rgb(100, 0, 100)',
+            url: "{{ url_for('static', filename='drum-bass-drums-loop-drum-funk.wav') }}",
+            mediaControls: true,
+          });
+
+          wavesurfer.on('click', () => wavesurfer.playPause());
+
+          wavesurfer.once('play', () => {
+            const audioContext = new AudioContext();
+            const filters = eqBands.map((band) => {
+              const filter = audioContext.createBiquadFilter();
+              filter.type = band <= 32 ? 'lowshelf' : band >= 16000 ? 'highshelf' : 'peaking';
+              filter.gain.value = Math.random() * 40 - 20;
+              filter.Q.value = 1;
+              filter.frequency.value = band;
+              return filter;
+            });
+
+            const audio = wavesurfer.getMediaElement();
+            const mediaNode = audioContext.createMediaElementSource(audio);
+
+            const equalizer = filters.reduce((prev, curr) => {
+              prev.connect(curr);
+              return curr;
+            }, mediaNode);
+
+            equalizer.connect(audioContext.destination);
+
+            sliders.forEach((slider, i) => {
+              const filter = filters[i];
+              filter.gain.value = slider.value;
+              slider.oninput = (e) => (filter.gain.value = e.target.value);
+            });
+          });
+
+          const slidersContainer = document.getElementById('sliders-container');
+          const sliders = eqBands.map(() => {
+            const slider = document.createElement('input');
+            slider.type = 'range';
+            slider.orient = 'vertical';
+            slider.style.appearance = 'slider-vertical';
+            slider.style.width = '8%';
+            slider.min = -40;
+            slider.max = 40;
+            slider.value = Math.random() * 40 - 20;
+            slider.step = 0.1;
+            slidersContainer.appendChild(slider);
+            return slider;
+          });
+          
+          equalizerTabInitialized = true;
+        }
+      });
+    </script>
+  </body>
+</html>
